@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>HackLab — Room</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0d1117;--s1:#0f1318;--s2:#141920;--s3:#1a2130;
+  --border:#1e2530;--border2:#2a3545;
+  --green:#00e676;--gdim:rgba(0,230,118,.08);
+  --yellow:#ffc107;--red:#f44336;--blue:#448aff;
+  --panel:#ffffff;--panel-border:#e5e7eb;
+  --text-panel:#374151;--text-panel-dark:#1f2937;
+  --mono:'Share Tech Mono',monospace;--sans:'Inter',sans-serif;
+  --r:8px;--r2:5px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:#e6edf3;font-family:var(--sans);min-height:100vh;}
+
+nav{background:rgba(13,17,23,.97);border-bottom:1px solid var(--border);
+  padding:0 28px;display:flex;align-items:center;justify-content:space-between;
+  height:58px;position:sticky;top:0;z-index:100;backdrop-filter:blur(14px);}
+.nav-logo{font-family:var(--mono);font-size:1rem;color:var(--green);text-decoration:none;letter-spacing:.05em;}
+.btn-back{font-family:var(--mono);font-size:.73rem;color:#8b949e;background:none;
+  border:1px solid var(--border);padding:6px 14px;cursor:pointer;border-radius:var(--r2);
+  transition:all .2s;text-decoration:none;}
+.btn-back:hover{border-color:var(--green);color:var(--green);}
+
+.top-bar{height:3px;background:var(--border);position:sticky;top:58px;z-index:99;}
+.top-bar-fill{height:100%;background:linear-gradient(90deg,var(--green),#00bfa5);
+  transition:width .5s ease;width:0%;}
+
+.layout{max-width:1340px;margin:0 auto;padding:24px 20px;
+  display:grid;grid-template-columns:280px 1fr;gap:22px;}
+@media(max-width:900px){.layout{grid-template-columns:1fr;}}
+
+.sidebar{display:flex;flex-direction:column;gap:14px;position:sticky;
+  top:82px;align-self:start;max-height:calc(100vh - 100px);overflow-y:auto;}
+.s-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+
+.room-header{padding:20px;position:relative;}
+.room-stripe{height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent);margin:-20px -20px 16px;}
+.room-icon{font-size:2.4rem;display:block;margin-bottom:10px;}
+.room-title{font-size:1.15rem;font-weight:700;color:#e6edf3;margin-bottom:6px;line-height:1.3;}
+.room-desc{font-size:.84rem;color:#8b949e;line-height:1.6;margin-bottom:12px;}
+.room-badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.badge{font-family:var(--mono);font-size:.62rem;padding:2px 8px;border-radius:3px;text-transform:uppercase;letter-spacing:.06em;}
+.badge-easy{background:rgba(0,230,118,.1);color:var(--green);border:1px solid rgba(0,230,118,.25);}
+.badge-medium{background:rgba(255,193,7,.1);color:var(--yellow);border:1px solid rgba(255,193,7,.25);}
+.badge-hard{background:rgba(244,67,54,.1);color:var(--red);border:1px solid rgba(244,67,54,.25);}
+.badge-cat{background:rgba(68,138,255,.1);color:var(--blue);border:1px solid rgba(68,138,255,.2);}
+.room-pts{font-family:var(--mono);font-size:.75rem;color:var(--yellow);}
+
+.prog-card{padding:16px;}
+.prog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.prog-label{font-family:var(--mono);font-size:.65rem;color:#8b949e;text-transform:uppercase;letter-spacing:.1em;}
+.prog-frac{font-family:var(--mono);font-size:.75rem;color:var(--green);}
+.prog-track{height:7px;background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:8px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--green),#00bfa5);border-radius:4px;transition:width .5s ease;}
+.prog-pct{font-family:var(--mono);font-size:1.5rem;font-weight:bold;color:var(--green);line-height:1;}
+.prog-sub{font-family:var(--mono);font-size:.62rem;color:#8b949e;margin-top:2px;}
+
+.side-tasks-header{padding:10px 14px;border-bottom:1px solid var(--border);
+  font-family:var(--mono);font-size:.62rem;color:#8b949e;text-transform:uppercase;letter-spacing:.1em;}
+.side-task{padding:10px 14px;border-bottom:1px solid rgba(30,37,48,.5);cursor:pointer;
+  transition:background .15s;display:flex;align-items:center;gap:8px;}
+.side-task:last-child{border-bottom:none;}
+.side-task:hover{background:var(--s2);}
+.side-task.active{background:rgba(0,230,118,.06);border-left:2px solid var(--green);}
+.side-task-dot{width:16px;height:16px;border:1.5px solid var(--border2);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.55rem;transition:all .2s;}
+.side-task.done .side-task-dot{background:var(--green);border-color:var(--green);color:#0d1117;}
+.side-task-name{font-size:.82rem;color:#c9d1d9;flex:1;line-height:1.3;}
+.side-task.done .side-task-name{color:#586069;text-decoration:line-through;}
+
+.main{display:flex;flex-direction:column;gap:18px;}
+
+/* ── MACHINE CARD ── */
+.machine-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.machine-card-top{padding:16px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--border);}
+.machine-info{flex:1;}
+.machine-info h3{font-size:.95rem;font-weight:600;color:#e6edf3;margin-bottom:3px;}
+.machine-info p{font-size:.82rem;color:#8b949e;}
+.machine-status{font-family:var(--mono);font-size:.72rem;margin-top:5px;}
+.btn-start{font-family:var(--mono);font-size:.8rem;padding:9px 20px;background:transparent;
+  border:1px solid var(--green);color:var(--green);cursor:pointer;border-radius:var(--r2);
+  position:relative;overflow:hidden;transition:all .2s;white-space:nowrap;}
+.btn-start::before{content:'';position:absolute;inset:0;background:var(--green);
+  transform:scaleX(0);transform-origin:left;transition:transform .22s ease;z-index:0;}
+.btn-start:hover::before{transform:scaleX(1);}
+.btn-start:hover{color:#0d1117;}
+.btn-start span{position:relative;z-index:1;}
+.btn-start:disabled{opacity:.4;cursor:not-allowed;}
+.btn-start:disabled::before{display:none;}
+
+/* ── CONNECTION INFO (shown after machine starts) ── */
+.conn-info{padding:16px 20px;display:none;flex-direction:column;gap:12px;}
+.conn-info.show{display:flex;}
+.conn-section-title{font-family:var(--mono);font-size:.65rem;color:#8b949e;
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;}
+.services-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;}
+.service-pill{background:#050709;border:1px solid var(--border2);border-radius:var(--r2);
+  padding:10px 14px;display:flex;flex-direction:column;gap:4px;}
+.service-pill-top{display:flex;align-items:center;gap:8px;}
+.service-label{font-family:var(--mono);font-size:.65rem;font-weight:600;
+  padding:2px 8px;border-radius:3px;text-transform:uppercase;}
+.service-ssh{background:rgba(68,138,255,.1);color:var(--blue);border:1px solid rgba(68,138,255,.25);}
+.service-http{background:rgba(0,230,118,.1);color:var(--green);border:1px solid rgba(0,230,118,.25);}
+.service-nc{background:rgba(255,193,7,.1);color:var(--yellow);border:1px solid rgba(255,193,7,.25);}
+.service-tcp{background:rgba(180,100,255,.1);color:#b48eff;border:1px solid rgba(180,100,255,.25);}
+.service-cmd{font-family:var(--mono);font-size:.75rem;color:#c9d1d9;flex:1;
+  word-break:break-all;line-height:1.5;}
+.copy-btn{font-family:var(--mono);font-size:.6rem;color:#586069;background:none;
+  border:1px solid var(--border);padding:2px 7px;border-radius:2px;cursor:pointer;
+  white-space:nowrap;transition:all .2s;flex-shrink:0;}
+.copy-btn:hover{border-color:var(--green);color:var(--green);}
+
+/* ── OBJECTIVES BOX ── */
+.objectives{background:#050709;border:1px solid rgba(0,230,118,.2);border-radius:var(--r2);padding:14px 16px;}
+.obj-title{font-family:var(--mono);font-size:.65rem;color:var(--green);
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;
+  display:flex;align-items:center;gap:6px;}
+.obj-list{list-style:none;display:flex;flex-direction:column;gap:7px;}
+.obj-item{display:flex;align-items:flex-start;gap:10px;font-size:.83rem;color:#8b949e;line-height:1.5;}
+.obj-num{font-family:var(--mono);font-size:.65rem;color:var(--green);background:rgba(0,230,118,.1);
+  border:1px solid rgba(0,230,118,.2);border-radius:3px;padding:1px 6px;flex-shrink:0;margin-top:1px;}
+.obj-item code{font-family:var(--mono);background:var(--s3);color:#c9d1d9;
+  padding:1px 6px;border-radius:3px;font-size:.78em;}
+
+.no-machine-note{padding:16px 20px;font-size:.85rem;color:#8b949e;line-height:1.6;}
+.no-machine-note strong{color:#e6edf3;}
+
+.completion-banner{background:rgba(0,230,118,.07);border:1px solid rgba(0,230,118,.3);
+  border-radius:var(--r);padding:18px 22px;display:none;align-items:center;gap:14px;}
+.completion-banner.show{display:flex;}
+.completion-icon{font-size:2rem;}
+.completion-text h3{font-family:var(--mono);color:var(--green);font-size:.88rem;margin-bottom:3px;}
+.completion-text p{font-size:.84rem;color:#8b949e;}
+
+/* ── TERMINAL ── */
+.terminal-wrap{background:#050709;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.terminal-bar{background:var(--s1);border-bottom:1px solid var(--border);
+  padding:9px 14px;display:flex;align-items:center;gap:7px;}
+.dot{width:10px;height:10px;border-radius:50%;}
+.dot-r{background:#ff5f57;}.dot-y{background:#febc2e;}.dot-g{background:#28c840;}
+.terminal-label{font-family:var(--mono);font-size:.65rem;color:#586069;margin-left:6px;}
+.terminal-body{padding:12px 14px;min-height:180px;max-height:240px;overflow-y:auto;
+  font-family:var(--mono);font-size:.77rem;line-height:1.75;}
+.t-line{display:flex;gap:8px;margin-bottom:2px;flex-wrap:wrap;word-break:break-all;}
+.t-prompt{color:var(--green);white-space:nowrap;flex-shrink:0;}
+.t-cmd{color:#c9d1d9;}
+.out{color:#586069;}.out.ok{color:var(--green);}.out.err{color:var(--red);}.out.info{color:var(--blue);}
+.terminal-input-row{display:flex;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--border);}
+.t-pl{font-family:var(--mono);font-size:.77rem;color:var(--green);white-space:nowrap;}
+.terminal-input{flex:1;background:none;border:none;outline:none;color:#c9d1d9;
+  font-family:var(--mono);font-size:.77rem;caret-color:var(--green);}
+
+/* ── TASK CARDS ── */
+.task-card{border-radius:var(--r);overflow:hidden;}
+.task-card-header{background:#161b22;border:1px solid var(--border);border-radius:var(--r);
+  padding:14px 20px;display:flex;align-items:center;gap:12px;cursor:pointer;
+  transition:background .15s;user-select:none;}
+.task-card.is-active .task-card-header{border-radius:var(--r) var(--r) 0 0;border-bottom:none;}
+.task-card-header:hover{background:#1c2330;}
+.task-num-pill{font-family:var(--mono);font-size:.62rem;color:#8b949e;background:#0d1117;
+  border:1px solid var(--border);border-radius:3px;padding:2px 8px;white-space:nowrap;flex-shrink:0;}
+.task-card-title{font-size:.95rem;font-weight:600;color:#e6edf3;flex:1;line-height:1.3;}
+.task-card.is-done .task-card-title{color:#586069;}
+.task-done-badge{font-family:var(--mono);font-size:.65rem;color:var(--green);
+  background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.25);
+  padding:2px 9px;border-radius:3px;white-space:nowrap;flex-shrink:0;}
+.chevron{color:#586069;font-size:.75rem;transition:transform .2s;flex-shrink:0;}
+.task-card.is-active .chevron{transform:rotate(180deg);}
+.task-body{display:none;}
+.task-card.is-active .task-body{display:block;}
+
+/* ── READING PANEL (WHITE) ── */
+.task-reading{background:var(--panel);border:1px solid var(--panel-border);border-top:none;
+  padding:28px 32px;color:var(--text-panel);}
+.task-reading h2{font-size:1.1rem;font-weight:700;color:var(--text-panel-dark);margin-bottom:12px;line-height:1.4;}
+.task-reading p{font-size:.93rem;line-height:1.78;color:var(--text-panel);margin-bottom:14px;}
+.task-reading ul,.task-reading ol{padding-left:20px;margin-bottom:14px;}
+.task-reading li{font-size:.93rem;line-height:1.78;color:var(--text-panel);margin-bottom:5px;}
+.task-reading strong{color:var(--text-panel-dark);font-weight:600;}
+.task-reading code{font-family:var(--mono);background:#f3f4f6;color:#d63384;
+  padding:1px 6px;border-radius:3px;font-size:.83em;}
+
+/* Case study cards (inside white panel) */
+.case-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0;}
+.case-card{background:#1e2433;border:1px solid #2d3748;border-radius:var(--r);overflow:hidden;}
+.case-card-img{background:#0d1b30;padding:22px;display:flex;align-items:center;justify-content:center;font-size:3rem;min-height:100px;}
+.case-card-body{padding:14px;}
+.case-card-who{font-size:.82rem;font-weight:700;color:#e6edf3;}
+.case-card-role{font-family:var(--mono);font-size:.65rem;color:#8b949e;
+  text-transform:uppercase;letter-spacing:.08em;margin-left:8px;}
+.case-card-desc{font-size:.83rem;color:#a0aec0;line-height:1.6;margin-top:6px;}
+
+/* Code blocks (dark, inside white panel) */
+.code-block{background:#1e2433;border:1px solid #2d3748;border-radius:var(--r);margin:14px 0;overflow:hidden;}
+.code-block-header{background:#161b22;border-bottom:1px solid #2d3748;
+  padding:7px 14px;display:flex;align-items:center;justify-content:space-between;}
+.code-block-label{font-family:var(--mono);font-size:.62rem;color:#8b949e;letter-spacing:.06em;}
+.code-copy-btn{font-family:var(--mono);font-size:.62rem;color:#8b949e;background:none;
+  border:1px solid var(--border);padding:2px 9px;border-radius:3px;cursor:pointer;transition:all .2s;}
+.code-copy-btn:hover{border-color:var(--green);color:var(--green);}
+.code-block pre{padding:14px 16px;font-family:var(--mono);font-size:.81rem;color:var(--green);
+  line-height:1.7;overflow-x:auto;white-space:pre-wrap;word-break:break-all;}
+
+/* Info/warning/tip boxes (inside white panel) */
+.reading-box{border-radius:var(--r2);padding:12px 16px;margin:12px 0;
+  font-size:.87rem;line-height:1.65;display:flex;gap:10px;align-items:flex-start;}
+.reading-box.tip{background:#fefce8;border:1px solid #fde68a;color:#78350f;}
+.reading-box.note{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;}
+.reading-box.danger{background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;}
+.reading-box.success{background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d;}
+.reading-box-icon{font-size:1rem;flex-shrink:0;margin-top:1px;}
+
+/* ── ANSWER SECTION (dark, below white panel) ── */
+.task-answer-section{background:var(--s1);border:1px solid var(--border);border-top:none;
+  border-radius:0 0 var(--r) var(--r);padding:22px 28px;}
+.answer-title{font-size:.82rem;font-weight:600;color:#e74c3c;
+  border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:18px;
+  display:flex;align-items:center;gap:8px;}
+.answer-title::before{content:'';display:inline-block;width:3px;height:16px;
+  background:#e74c3c;border-radius:2px;}
+.question-text{font-size:.9rem;color:#c9d1d9;margin-bottom:12px;line-height:1.6;}
+
+.choices{display:flex;flex-direction:column;gap:7px;margin-bottom:12px;}
+.choice{padding:10px 16px;border:1px solid var(--border2);border-radius:var(--r2);
+  cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:11px;
+  font-size:.88rem;color:#c9d1d9;background:var(--s2);}
+.choice:hover:not(.locked){border-color:var(--blue);background:rgba(68,138,255,.07);color:#e6edf3;}
+.choice.correct{border-color:var(--green)!important;background:rgba(0,230,118,.08)!important;color:var(--green)!important;}
+.choice.wrong{border-color:var(--red)!important;background:rgba(244,67,54,.08)!important;color:var(--red)!important;}
+.choice.locked{cursor:default;}
+.choice-key{font-family:var(--mono);font-size:.65rem;background:#0d1117;
+  border:1px solid var(--border2);padding:2px 7px;border-radius:3px;
+  flex-shrink:0;color:#8b949e;min-width:24px;text-align:center;}
+.choice.correct .choice-key{background:rgba(0,230,118,.15);border-color:var(--green);color:var(--green);}
+.choice.wrong .choice-key{background:rgba(244,67,54,.15);border-color:var(--red);color:var(--red);}
+
+.text-ans-row{display:flex;gap:8px;flex-wrap:wrap;}
+.ans-input{flex:1;min-width:160px;background:#0d1117;border:1px solid var(--border2);
+  border-radius:var(--r2);padding:9px 13px;color:var(--green);
+  font-family:var(--mono);font-size:.83rem;outline:none;transition:border-color .2s;}
+.ans-input:focus{border-color:var(--green);}
+.ans-input::placeholder{color:#586069;}
+.ans-input:disabled{opacity:.5;}
+.btn-check{padding:9px 18px;background:transparent;border:1px solid var(--green);
+  color:var(--green);font-family:var(--mono);font-size:.78rem;cursor:pointer;
+  border-radius:var(--r2);transition:all .2s;white-space:nowrap;}
+.btn-check:hover{background:var(--green);color:#0d1117;}
+.btn-check:disabled{opacity:.4;cursor:not-allowed;}
+.btn-hint{padding:9px 14px;background:transparent;border:1px solid var(--border);
+  color:#8b949e;font-family:var(--mono);font-size:.78rem;cursor:pointer;
+  border-radius:var(--r2);transition:all .2s;white-space:nowrap;}
+.btn-hint:hover{border-color:var(--yellow);color:var(--yellow);}
+.task-feedback{font-family:var(--mono);font-size:.76rem;margin-top:9px;display:none;
+  padding:8px 12px;border-radius:var(--r2);}
+.task-feedback.show{display:block;}
+.task-feedback.ok{color:var(--green);background:rgba(0,230,118,.07);border:1px solid rgba(0,230,118,.2);}
+.task-feedback.fail{color:var(--red);background:rgba(244,67,54,.07);border:1px solid rgba(244,67,54,.2);}
+.hint-box{font-family:var(--mono);font-size:.76rem;color:var(--yellow);
+  margin-top:9px;padding:10px 13px;background:rgba(255,193,7,.05);
+  border:1px solid rgba(255,193,7,.2);border-radius:var(--r2);display:none;}
+.hint-box.show{display:block;}
+
+.resources-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:20px;}
+.resources-card h3{font-family:var(--mono);font-size:.68rem;color:#586069;
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:14px;}
+.res-link{display:flex;align-items:center;justify-content:space-between;padding:9px 0;
+  border-bottom:1px solid rgba(30,37,48,.6);text-decoration:none;color:#c9d1d9;font-size:.87rem;transition:color .2s;}
+.res-link:last-child{border-bottom:none;}
+.res-link:hover{color:var(--green);}
+
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--s1);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">🔒 HackLab</a>
+  <a href="rooms.html" class="btn-back">← Back to Rooms</a>
+</nav>
+<div class="top-bar"><div class="top-bar-fill" id="top-bar-fill"></div></div>
+<div class="layout">
+<aside class="sidebar">
+  <div class="s-card room-header">
+    <div class="room-stripe"></div>
+    <span class="room-icon" id="room-icon">⏳</span>
+    <div class="room-title" id="room-title">Loading…</div>
+    <div class="room-desc" id="room-desc"></div>
+    <div class="room-badges" id="room-badges"></div>
+    <div class="room-pts" id="room-pts"></div>
+  </div>
+  <div class="s-card">
+    <div class="prog-card">
+      <div class="prog-top">
+        <span class="prog-label">Progress</span>
+        <span class="prog-frac" id="prog-frac">0 / 0</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="prog-pct" id="prog-pct">0%</div>
+      <div class="prog-sub">tasks completed</div>
+    </div>
+  </div>
+  <div class="s-card">
+    <div class="side-tasks-header">// Tasks</div>
+    <div id="task-list"></div>
+  </div>
+</aside>
+<div class="main">
+  <!-- MACHINE CARD -->
+  <div class="machine-card">
+    <div class="machine-card-top">
+      <div class="machine-info">
+        <h3 id="machine-title">⚡ Deploy Attack Machine</h3>
+        <p id="machine-desc">Start a live vulnerable machine. Connect to it and capture the flags.</p>
+        <div class="machine-status" id="machine-status"></div>
+      </div>
+      <button class="btn-start" id="start-btn" onclick="startMachine()">
+        <span id="start-btn-text">▶ Start Machine</span>
+      </button>
+    </div>
+    <div class="conn-info" id="conn-info">
+      <div>
+        <div class="conn-section-title">// Services Available</div>
+        <div class="services-grid" id="services-grid"></div>
+      </div>
+      <div class="objectives" id="objectives-box">
+        <div class="obj-title">🎯 Your Objectives</div>
+        <ul class="obj-list" id="obj-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="completion-banner" id="completion-banner">
+    <div class="completion-icon">🏆</div>
+    <div class="completion-text">
+      <h3>// Room Completed!</h3>
+      <p>All tasks done. Points added to your profile. Well done, agent!</p>
+    </div>
+  </div>
+
+  <!-- TERMINAL -->
+  <div class="terminal-wrap" id="terminal-wrap">
+    <div class="terminal-bar">
+      <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+      <span class="terminal-label" id="terminal-label">hacklab@terminal ~ simulated shell</span>
+    </div>
+    <div class="terminal-body" id="terminal-body">
+      <div class="t-line"><span class="out info">HackLab Terminal v1.0 — Start Machine above for a live Kali shell</span></div>
+      <div class="t-line"><span class="out">Type <span style="color:var(--green)">help</span> for simulated commands.</span></div>
+    </div>
+    <div class="terminal-input-row">
+      <span class="t-pl">user@hacklab:~$</span>
+      <input class="terminal-input" id="terminal-input" placeholder="type a command…" autocomplete="off" spellcheck="false"/>
+    </div>
+  </div>
+
+  <div id="task-cards"></div>
+
+  <div class="resources-card">
+    <h3>// Resources</h3>
+    <a href="https://overthewire.org" target="_blank" class="res-link"><span>OverTheWire: Bandit</span><span>→</span></a>
+    <a href="https://linuxcommand.org" target="_blank" class="res-link"><span>The Linux Command Line</span><span>→</span></a>
+    <a href="https://gtfobins.github.io" target="_blank" class="res-link"><span>GTFOBins</span><span>→</span></a>
+    <a href="https://explainshell.com" target="_blank" class="res-link"><span>ExplainShell</span><span>→</span></a>
+    <a href="https://portswigger.net/web-security" target="_blank" class="res-link"><span>PortSwigger Web Security Academy</span><span>→</span></a>
+    <a href="https://book.hacktricks.xyz" target="_blank" class="res-link"><span>HackTricks</span><span>→</span></a>
+    <a href="https://crackstation.net" target="_blank" class="res-link"><span>CrackStation — Hash Cracker</span><span>→</span></a>
+  </div>
+</div>
+</div>
+<script src="rooms.js"></script>
+<script src="rich-content.js"></script>
+<script>
+/* ════════════════════════════════════════
+   STATE
+════════════════════════════════════════ */
+let session=null,room=null,progress={},cmdHistory=[],histIdx=-1;
+
+/* ════════════════════════════════════════
+   SIMULATED TERMINAL COMMANDS
+════════════════════════════════════════ */
+const CMDS={
+  help:()=>[{c:'info',t:'whoami  pwd  id  ls  ls -la  ls /  cat flag.txt  cat notes.txt  cat /etc/passwd  cat /etc/crontab  sudo -l  find / -perm -4000  nmap  uname -r  ping  history  clear'}],
+  whoami:()=>[{c:'ok',t:session?.username||'agent'}],
+  pwd:()=>[{c:'',t:'/home/agent'}],
+  id:()=>[{c:'',t:'uid=1000(agent) gid=1000(agent) groups=1000(agent)'}],
+  'uname -r':()=>[{c:'',t:'5.15.0-generic'}],
+  ls:()=>[{c:'',t:'flag.txt  notes.txt  vuln_binary  encoded.txt'}],
+  'ls -la':()=>[{c:'',t:'total 44'},{c:'',t:'drwxr-xr-x 3 agent agent 4096 Jun 27 10:00 .'},{c:'',t:'-rw-r--r-- 1 agent agent   32 Jun 27 10:00 flag.txt'},{c:'',t:'-rw-r--r-- 1 agent agent  128 Jun 27 10:00 notes.txt'},{c:'ok',t:'-rwsr-xr-x 1 root  root 8192 Jun 27 10:00 vuln_binary  ← SUID! (s = SUID bit)'},{c:'',t:'-rw-r--r-- 1 agent agent   24 Jun 27 10:00 .hidden_flag.txt'}],
+  'ls /':()=>[{c:'',t:'bin  boot  dev  etc  flags  home  lib  media  mnt  opt  proc  root  run  srv  sys  tmp  usr  var'}],
+  'cat flag.txt':()=>[{c:'ok',t:'flag{h4ckl4b_r00t3d_1t}'}],
+  'cat notes.txt':()=>[{c:'',t:'# Notes'},{c:'',t:'- SUID bit is set on vuln_binary. Check gtfobins!'},{c:'',t:'- sudo -l shows vim is allowed with no password'}],
+  'cat .hidden_flag.txt':()=>[{c:'ok',t:'flag{h4ckl4b_r00t3d_1t}'}],
+  'cat /etc/passwd':()=>[{c:'',t:'root:x:0:0:root:/root:/bin/bash'},{c:'',t:'agent:x:1000:1000::/home/agent:/bin/bash'},{c:'',t:'player:x:1001:1001::/home/player:/bin/bash'}],
+  'cat /etc/crontab':()=>[{c:'',t:'# /etc/crontab'},{c:'ok',t:'*/5 * * * * root /opt/backup.sh  ← RUNS AS ROOT EVERY 5 MINS!'}],
+  'sudo -l':()=>[{c:'info',t:'Matching Defaults entries for agent on hacklab:'},{c:'info',t:'User agent may run the following commands on hacklab:'},{c:'ok',t:'    (ALL) NOPASSWD: /usr/bin/vim  ← No password required!'}],
+  'find / -perm -4000':()=>[{c:'',t:'find: /proc: Permission denied'},{c:'ok',t:'/usr/bin/vim.basic'},{c:'ok',t:'/usr/bin/python3'},{c:'info',t:'[!] Check these on gtfobins.github.io for privesc!'}],
+  'find / -perm -4000 2>/dev/null':()=>[{c:'ok',t:'/usr/bin/vim.basic'},{c:'ok',t:'/usr/bin/python3'}],
+  nmap:()=>[{c:'info',t:'Starting Nmap 7.94 ( https://nmap.org )'},{c:'',t:'Host is up (0.000010s latency).'},{c:'',t:'PORT     STATE SERVICE'},{c:'ok',t:'22/tcp   open  ssh'},{c:'ok',t:'80/tcp   open  http'},{c:'info',t:'Nmap done: 1 IP address (1 host up) scanned in 0.05 seconds'}],
+  'nmap -sv localhost':()=>[{c:'info',t:'22/tcp   open  ssh   OpenSSH 8.9p1 Ubuntu'},{c:'info',t:'80/tcp   open  http  Apache httpd 2.4.52'}],
+  ping:()=>[{c:'info',t:'PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.'},{c:'',t:'64 bytes from 8.8.8.8: icmp_seq=1 ttl=118 time=12.4 ms'},{c:'ok',t:'1 packets transmitted, 1 received, 0% packet loss'}],
+  history:()=>cmdHistory.length?cmdHistory.slice(0,10).map((c,i)=>({c:'',t:`  ${i+1}  ${c}`})):[{c:'',t:'No history yet.'}],
+  clear:()=>'__clear__',
+  'echo $path':()=>[{c:'',t:'/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'}],
+};
+
+/* ════════════════════════════════════════
+   START MACHINE — reads the real services[]/objectives[]
+   fields the updated server.js now actually sends.
+════════════════════════════════════════ */
+async function startMachine(){
+  const btn=document.getElementById('start-btn'),
+        btnT=document.getElementById('start-btn-text'),
+        st=document.getElementById('machine-status');
+  const token=localStorage.getItem('hl_token');
+  if(!token){st.textContent='// error: not logged in';st.style.color='var(--red)';return;}
+  btn.disabled=true;btnT.textContent='⏳ Starting…';st.textContent='// Connecting to vulnerable machine…';st.style.color='#8b949e';
+  try{
+    const roomId=localStorage.getItem('hl_current_room')||'default';
+    const res=await fetch(`http://localhost:3000/api/start-machine?room=${roomId}`,{headers:{'Authorization':'Bearer '+token}});
+    const data=await res.json();
+    if(res.ok){
+      st.textContent='// Machine online';st.style.color='var(--green)';btnT.textContent='✓ Running';
+      if(data.services && data.services.length){
+        showConnectionInfo(data);
+      } else {
+        showNoMachineNote();
+      }
+      if(data.url){
+        document.getElementById('terminal-wrap').innerHTML=`
+          <div class="terminal-bar"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+          <span class="terminal-label">kali@hacklab ~ live terminal</span></div>
+          <iframe src="${data.url}" style="width:100%;height:420px;border:none;background:#050709;" allow="clipboard-read; clipboard-write"></iframe>`;
+      }
+    } else {
+      throw new Error(data.error||'failed to start');
+    }
+  }catch(err){
+    st.textContent='// error: '+(err.message||'could not connect — is the server running?');st.style.color='var(--red)';
+    btn.disabled=false;btnT.textContent='▶ Start Machine';
+  }
+}
+
+function showConnectionInfo(data){
+  const ci=document.getElementById('conn-info');
+  const sg=document.getElementById('services-grid');
+  const ol=document.getElementById('obj-list');
+
+  sg.innerHTML=data.services.map(s=>{
+    const cls='service-'+s.proto;
+    return `<div class="service-pill">
+      <div class="service-pill-top">
+        <span class="service-label ${cls}">${(s.proto||'').toUpperCase()}</span>
+        <span style="font-family:var(--mono);font-size:.65rem;color:#8b949e">${escH(s.label||'')}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+        <span class="service-cmd">${escH(s.note||'')}</span>
+        <button class="copy-btn" onclick="copyText('${(s.note||'').replace(/'/g,"\\'")}',this)">COPY</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  if(data.objectives&&data.objectives.length){
+    ol.innerHTML=data.objectives.map((o,i)=>`
+      <li class="obj-item">
+        <span class="obj-num">${i+1}</span>
+        <span>${escH(o).replace(/`([^`]+)`/g,'<code>$1</code>')}</span>
+      </li>`).join('');
+  } else {
+    ol.innerHTML='';
+  }
+
+  ci.classList.add('show');
+}
+
+function showNoMachineNote(){
+  const ci=document.getElementById('conn-info');
+  ci.classList.add('show');
+  ci.innerHTML=`<div class="no-machine-note">
+    <strong>No live target for this room yet.</strong> Your Kali terminal is running below,
+    but this room doesn't have a vulnerable machine built for it yet — use the simulated
+    terminal commands in the tasks below to learn the concepts in the meantime.
+  </div>`;
+}
+
+function copyText(text,btn){
+  navigator.clipboard.writeText(text).then(()=>{
+    btn.textContent='✓';btn.style.color='var(--green)';
+    setTimeout(()=>{btn.textContent='COPY';btn.style.color='';},1500);
+  });
+}
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+function init(){
+  try{const raw=localStorage.getItem('hl_session');if(!raw)return(location.href='login.html');session=JSON.parse(raw);}
+  catch{localStorage.removeItem('hl_session');return(location.href='login.html');}
+  const roomId=localStorage.getItem('hl_current_room');
+  if(!roomId)return(location.href='rooms.html');
+  room=ROOMS.find(r=>r.id===roomId);
+  if(!room)return(location.href='rooms.html');
+  try{progress=JSON.parse(localStorage.getItem('hl_progress_'+session.username)||'{}');}catch{progress={};}
+  if(!progress[room.id])progress[room.id]={completed:false,tasksDone:0,taskStates:{}};
+  renderRoom();setupTerminal();
+}
+
+function renderRoom(){
+  document.title='HackLab — '+room.title;
+  document.getElementById('room-icon').textContent=room.icon;
+  document.getElementById('room-title').textContent=room.title;
+  document.getElementById('room-desc').textContent=room.description;
+  document.getElementById('room-pts').textContent='+'+room.points+' pts on completion';
+  document.getElementById('room-badges').innerHTML=
+    `<span class="badge badge-${room.difficulty.toLowerCase()}">${room.difficulty}</span><span class="badge badge-cat">${room.category}</span>`;
+  renderSidebar();renderCards();
+}
+
+function renderSidebar(){
+  const p=progress[room.id];
+  document.getElementById('task-list').innerHTML=room.tasks.map((t,i)=>{
+    const done=p.taskStates[i]===true;
+    const R=RICH[`${room.id}::${i}`];
+    return `<div class="side-task ${done?'done':''}" id="st-${i}" onclick="scrollTo(${i})">
+      <div class="side-task-dot">${done?'✓':''}</div>
+      <span class="side-task-name">${escH(R?.title||t.title)}</span>
+    </div>`;
+  }).join('');
+  updateProgress();
+}
+
+function updateProgress(){
+  const p=progress[room.id],total=room.tasks.length;
+  const pct=total>0?Math.round((p.tasksDone/total)*100):0;
+  document.getElementById('prog-frac').textContent=`${p.tasksDone} / ${total}`;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-pct').textContent=pct+'%';
+  document.getElementById('top-bar-fill').style.width=pct+'%';
+  if(p.completed)document.getElementById('completion-banner').classList.add('show');
+}
+
+function scrollTo(i){
+  const el=document.getElementById('tc-'+i);if(!el)return;
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+  if(!el.classList.contains('is-active'))toggleCard(i);
+}
+
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function renderCards(){
+  const p=progress[room.id];
+  document.getElementById('task-cards').innerHTML=room.tasks.map((t,i)=>{
+    const done=p.taskStates[i]===true;
+    const key=`${room.id}::${i}`;const R=RICH[key]||null;
+    let readHTML='';
+    if(R){
+      if(R.reading) readHTML+=R.reading;
+      if(R.caseStudy?.length){
+        readHTML+=`<div class="case-grid">`+R.caseStudy.map(cs=>`
+          <div class="case-card">
+            <div class="case-card-img">${cs.emoji}</div>
+            <div class="case-card-body">
+              <span class="case-card-who">${escH(cs.who)}</span>
+              <span class="case-card-role">${escH(cs.role)}</span>
+              <div class="case-card-desc">${escH(cs.desc)}</div>
+            </div>
+          </div>`).join('')+`</div>`;
+      }
+      if(R.codeBlocks?.length){
+        R.codeBlocks.forEach((cb,ci)=>{
+          readHTML+=`<div class="code-block">
+            <div class="code-block-header">
+              <span class="code-block-label">// ${escH(cb.label)}</span>
+              <button class="code-copy-btn" onclick="copyCode('cb-${i}-${ci}')">COPY</button>
+            </div>
+            <pre id="cb-${i}-${ci}">${escH(cb.code)}</pre></div>`;
+        });
+      }
+      if(R.boxes?.length){
+        R.boxes.forEach(b=>{readHTML+=`<div class="reading-box ${b.type}"><span class="reading-box-icon">${b.icon}</span><span>${b.text}</span></div>`;});
+      }
+    } else {
+      readHTML=`<h2>${escH(t.title)}</h2><p>${escH(t.desc)}</p>`;
+    }
+    const qText=R?.questionText||t.question;
+    const choices=R?.choices||null;
+    const hint=R?.hint||t.hint;
+    const letters=['A','B','C','D'];
+    let ansHTML='';
+    if(choices){
+      ansHTML=`<div class="choices">`+choices.map((c,ci)=>{
+        const correctAnswer=(R?.answer||t.answer).toLowerCase();
+        const isThisCorrect=c.toLowerCase()===correctAnswer;
+        const lockedClass = done ? 'locked' : '';
+        const correctClass = (done && isThisCorrect) ? 'correct' : '';
+        const clickHandler = done ? '' : `selectChoice(${i},${ci})`;
+        return `<div class="choice ${lockedClass} ${correctClass}" id="ch-${i}-${ci}"
+          onclick="${clickHandler}">
+          <span class="choice-key">${letters[ci]}</span><span>${escH(c)}</span></div>`;
+      }).join('')+`</div>`;
+    } else {
+      ansHTML=`<div class="text-ans-row">
+        <input class="ans-input" id="ans-${i}" placeholder="Type your answer…" ${done?'disabled':''}
+          onkeydown="if(event.key==='Enter')checkText(${i})"/>
+        <button class="btn-check" onclick="checkText(${i})" ${done?'disabled':''}>Check</button>
+        <button class="btn-hint" onclick="toggleHint(${i})">Hint</button>
+      </div>`;
+    }
+    return `<div class="task-card ${done?'is-done':''} ${i===0?'is-active':''}" id="tc-${i}">
+      <div class="task-card-header" onclick="toggleCard(${i})">
+        <span class="task-num-pill">Task ${i+1}</span>
+        <span class="task-card-title">${escH(R?.title||t.title)}</span>
+        ${done?`<span class="task-done-badge">✓ Completed</span>`:''}
+        <span class="chevron">▼</span>
+      </div>
+      <div class="task-body">
+        <div class="task-reading">${readHTML}</div>
+        <div class="task-answer-section">
+          <div class="answer-title">Answer the questions below</div>
+          <div class="question-text">${escH(qText)}</div>
+          ${ansHTML}
+          <div class="task-feedback" id="fb-${i}"></div>
+          <div class="hint-box" id="hint-${i}">💡 ${escH(hint)}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCard(i){
+  const card=document.getElementById('tc-'+i),was=card.classList.contains('is-active');
+  document.querySelectorAll('.task-card').forEach(c=>c.classList.remove('is-active'));
+  document.querySelectorAll('.side-task').forEach(s=>s.classList.remove('active'));
+  if(!was){card.classList.add('is-active');const st=document.getElementById('st-'+i);if(st)st.classList.add('active');}
+}
+
+function selectChoice(taskIdx,choiceIdx){
+  const key=`${room.id}::${taskIdx}`,R=RICH[key],task=room.tasks[taskIdx];
+  const correct=(R?.answer||task.answer).toLowerCase();
+  const choicesArr=R?.choices||[];
+  const chosen=choicesArr[choiceIdx]||'';
+  const chosenEl=document.getElementById(`ch-${taskIdx}-${choiceIdx}`);
+  const fb=document.getElementById('fb-'+taskIdx);
+  if(chosen.toLowerCase()===correct){
+    chosenEl.classList.add('correct');
+    fb.textContent='✓ Correct! Well done!';fb.className='task-feedback show ok';
+    choicesArr.forEach((_,ci)=>{
+      const el=document.getElementById(`ch-${taskIdx}-${ci}`);
+      if(el){el.classList.add('locked');if(choicesArr[ci].toLowerCase()===correct)el.classList.add('correct');}
+    });
+    markDone(taskIdx);
+  } else {
+    chosenEl.classList.add('wrong');
+    fb.textContent='✗ Not quite — try again!';fb.className='task-feedback show fail';
+    setTimeout(()=>chosenEl.classList.remove('wrong'),900);
+  }
+}
+
+function checkText(i){
+  const inp=document.getElementById('ans-'+i),fb=document.getElementById('fb-'+i);
+  const val=inp.value.trim().toLowerCase();
+  const key=`${room.id}::${i}`,R=RICH[key];
+  const correct=(R?.answer||room.tasks[i].answer).toLowerCase();
+  if(!val){fb.textContent='Please enter an answer.';fb.className='task-feedback show fail';return;}
+  if(val===correct){
+    fb.textContent='✓ Correct! Well done!';fb.className='task-feedback show ok';
+    inp.disabled=true;
+    const btn=document.querySelector(`#tc-${i} .btn-check`);if(btn)btn.disabled=true;
+    markDone(i);
+  } else {
+    fb.textContent='✗ Incorrect — re-read the material and try again. Use the Hint if stuck!';
+    fb.className='task-feedback show fail';
+    inp.style.borderColor='var(--red)';setTimeout(()=>inp.style.borderColor='',1400);
+  }
+}
+
+function toggleHint(i){document.getElementById('hint-'+i).classList.toggle('show');}
+
+function copyCode(id){
+  const pre=document.getElementById(id);if(!pre)return;
+  navigator.clipboard.writeText(pre.textContent).then(()=>{
+    const btn=pre.closest('.code-block').querySelector('.code-copy-btn');
+    if(btn){btn.textContent='COPIED!';btn.style.color='var(--green)';setTimeout(()=>{btn.textContent='COPY';btn.style.color='';},1500);}
+  });
+}
+
+function markDone(i){
+  const p=progress[room.id];
+  p.taskStates[i]=true;p.tasksDone=Object.values(p.taskStates).filter(Boolean).length;
+  p.completed=p.tasksDone===room.tasks.length;
+  localStorage.setItem('hl_progress_'+session.username,JSON.stringify(progress));
+  const card=document.getElementById('tc-'+i);card.classList.add('is-done');
+  if(!card.querySelector('.task-done-badge')){
+    const b=document.createElement('span');b.className='task-done-badge';b.textContent='✓ Completed';
+    card.querySelector('.task-card-header').insertBefore(b,card.querySelector('.chevron'));
+  }
+  renderSidebar();
+  if(p.completed)document.getElementById('completion-banner').classList.add('show');
+  setTimeout(()=>{
+    if(i+1<room.tasks.length){
+      const next=document.getElementById('tc-'+(i+1));
+      if(next){next.scrollIntoView({behavior:'smooth',block:'start'});toggleCard(i+1);}
+    }
+  },700);
+}
+
+function setupTerminal(){
+  const inp=document.getElementById('terminal-input');if(!inp)return;
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){const cmd=inp.value.trim();if(cmd){runCmd(cmd);cmdHistory.unshift(cmd);histIdx=-1;}inp.value='';}
+    if(e.key==='ArrowUp'){e.preventDefault();histIdx=Math.min(histIdx+1,cmdHistory.length-1);inp.value=cmdHistory[histIdx]||'';}
+    if(e.key==='ArrowDown'){e.preventDefault();histIdx=Math.max(histIdx-1,-1);inp.value=histIdx===-1?'':cmdHistory[histIdx];}
+  });
+}
+
+function addLine(cls,text){
+  const body=document.getElementById('terminal-body');if(!body)return;
+  const d=document.createElement('div');d.className='t-line';
+  d.innerHTML=`<span class="out ${cls}">${escH(text)}</span>`;
+  body.appendChild(d);body.scrollTop=body.scrollHeight;
+}
+
+function runCmd(cmd){
+  const body=document.getElementById('terminal-body');if(!body)return;
+  const d=document.createElement('div');d.className='t-line';
+  d.innerHTML=`<span class="t-prompt">user@hacklab:~$</span><span class="t-cmd" style="margin-left:8px">${escH(cmd)}</span>`;
+  body.appendChild(d);
+  const handler=CMDS[cmd.toLowerCase().trim()];
+  if(handler){const r=handler();if(r==='__clear__')body.innerHTML='';else r.forEach(l=>addLine(l.c,l.t));}
+  else{addLine('err',`bash: ${cmd}: command not found`);addLine('info','Type "help" for available commands.');}
+  body.scrollTop=body.scrollHeight;
+}
+
+init();
+</script>
+</body>
+</html>

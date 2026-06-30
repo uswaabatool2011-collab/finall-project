@@ -1,0 +1,120 @@
+# ═══════════════════════════════════════════════════════════════════
+#  HackLab — Vulnerable Machine (hacklab-vuln image)
+#
+#  This image is shared by all rooms; server.js decides which ports
+#  get published to the student based on which room they're in.
+#  Every service below always starts — exposing it is server.js's job.
+#
+#  Implemented:
+#    SSH  :22    — linux-fundamentals, privilege-escalation, ctf-beginner
+#                  (player:password123, SUID vim trick for root)
+#    HTTP :8080  — web-fundamentals (HackBank: SQLi + file upload)
+#    TCP  :8000  — network-recon (banner-grab flag service)
+#
+#  Not yet implemented (still simulated terminal content in room.html):
+#    buffer-overflow, active-directory, reverse-engineering,
+#    cryptography, metasploit
+# ═══════════════════════════════════════════════════════════════════
+
+FROM ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive
+
+# ── Base packages ─────────────────────────────────────────────────
+RUN apt-get update && apt-get install -y \
+    openssh-server \
+    apache2 php php-sqlite3 libapache2-mod-php \
+    netcat-openbsd \
+    curl wget vim sudo \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# ── Users ──────────────────────────────────────────────────────────
+RUN useradd -m -s /bin/bash player && \
+    echo "player:password123" | chpasswd && \
+    echo "player ALL=(ALL) NOPASSWD: /usr/bin/vim" >> /etc/sudoers
+
+# ── SSH setup ────────────────────────────────────────────────────
+RUN mkdir -p /var/run/sshd && \
+    sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin no/' /etc/ssh/sshd_config && \
+    echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
+
+# SUID bit on vim.basic — this is the privesc vector for the
+# linux-fundamentals and privilege-escalation rooms (GTFOBins trick:
+# sudo vim -c ':!/bin/bash')
+RUN chmod u+s /usr/bin/vim.basic 2>/dev/null || true
+
+# ── Flags ───────────────────────────────────────────────────────
+# NOTE: these strings must match the `answer` field for the relevant
+# task in rooms.js exactly, or the student will never be able to pass.
+RUN mkdir -p /flags && \
+    echo "flag{user_flag_found_123}"  > /flags/user.txt && \
+    echo "flag{root_flag_you_win_456}" > /flags/root.txt && \
+    echo "flag{web_flag_found}"        > /flags/web_user.txt && \
+    echo "flag{w3b_sh3ll_r00t3d}"       > /flags/web_root.txt && \
+    echo "flag{banner_grabbed_recon_done}" > /flags/recon.txt && \
+    echo "flag{h4ckl4b_r00t3d_1t}"      > /flags/ctf.txt && \
+    chmod 644 /flags/*.txt
+
+# linux-fundamentals / privilege-escalation: flags live in player's
+# home directory and root's home directory respectively
+RUN cp /flags/user.txt /home/player/flag.txt && \
+    chown player:player /home/player/flag.txt && \
+    cp /flags/root.txt /root/root.txt && \
+    chmod 600 /root/root.txt
+
+# ctf-beginner: flag hidden as a dotfile in the player's home dir
+# (task explicitly tells students to check hidden files with ls -la)
+RUN cp /flags/ctf.txt /home/player/.hidden_flag.txt && \
+    chown player:player /home/player/.hidden_flag.txt && \
+    chmod 644 /home/player/.hidden_flag.txt
+
+# ── Web Exploitation room: HackBank app ──────────────────────────
+RUN mkdir -p /var/www/webapp/uploads && \
+    chown -R www-data:www-data /var/www/webapp && \
+    chmod 755 /var/www/webapp && \
+    chmod 777 /var/www/webapp/uploads
+COPY hackbank.php /var/www/webapp/index.php
+COPY webapp.conf /etc/apache2/sites-available/webapp.conf
+RUN a2dissite 000-default 2>/dev/null; a2ensite webapp
+
+# robots.txt is referenced by task content as a recon exercise
+RUN cat > /var/www/webapp/robots.txt << 'ROBOTS'
+User-agent: *
+Disallow: /admin/
+Disallow: /uploads/
+ROBOTS
+
+# ── Network Recon room: banner-grab flag service on :8000 ────────
+# A tiny always-listening TCP service that prints a banner containing
+# the recon flag the moment something connects (e.g. `nc IP 8000`).
+# This gives the network-recon room a genuine "scan it, then connect
+# to the open port" exercise instead of only simulated nmap output.
+RUN mkdir -p /opt/recon
+RUN cat > /opt/recon/banner.sh << 'BANNERSH'
+#!/bin/bash
+while true; do
+  { echo "=================================="; \
+    echo " HackLab Recon Service - v1.2"; \
+    echo " Status: VULNERABLE (info disclosure)"; \
+    echo " Flag: $(cat /flags/recon.txt)"; \
+    echo "=================================="; } | nc -lp 8000 -q 1
+done
+BANNERSH
+RUN sed -i 's/\r$//' /opt/recon/banner.sh && chmod +x /opt/recon/banner.sh
+
+# ── Startup ───────────────────────────────────────────────────────
+RUN cat > /start.sh << 'SH'
+#!/bin/bash
+set -e
+service ssh start
+echo "[+] SSH running on :22"
+apache2ctl start
+echo "[+] Apache running (webapp on :8080)"
+nohup /opt/recon/banner.sh > /var/log/recon.log 2>&1 &
+echo "[+] Recon banner service running on :8000"
+tail -f /dev/null
+SH
+RUN sed -i 's/\r$//' /start.sh && chmod +x /start.sh
+
+EXPOSE 22 8080 8000
+
+CMD ["/start.sh"]
